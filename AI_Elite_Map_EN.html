@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Grip & Disruption — Dynamic Map of AI Elite</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #08080A; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const { useState, useMemo } = React;
+
+function scaleVal(v) { return Math.sqrt(v / 100) * 100; }
+
+const POSITIONS = {
+  "Silent Monopolist":        { color: "#2E8B57", symbol: "■" },
+  "Conquering Captain":       { color: "#4169E1", symbol: "▲" },
+  "Converter":                { color: "#9B59B6", symbol: "◆" },
+  "Expropriated Inventor":    { color: "#95A5A6", symbol: "○" },
+  "Broker":                   { color: "#D4A017", symbol: "◇" },
+  "Powerless Sentinel":       { color: "#E74C3C", symbol: "▽" },
+  "Future Narrator":          { color: "#7F8C8D", symbol: "☆" },
+  "Disruptor Under Constraint":{ color: "#F39C12", symbol: "⚡" },
+};
+
+const DATA = [
+  { name: "Jensen Huang",    x: 95, y: 12, dir: "right",     pos: "Silent Monopolist",        note: "Nvidia. Continuous accumulation. Growing power without paradigmatic innovation." },
+  { name: "Lisa Su",         x: 80, y: 10, dir: "right",     pos: "Silent Monopolist",        note: "AMD. Rising challenger, trajectory parallel to Nvidia." },
+  { name: "Satya Nadella",   x: 90, y:  8, dir: "right",     pos: "Silent Monopolist",        note: "Microsoft. Bought OpenAI's innovation to consolidate Azure." },
+  { name: "Sundar Pichai",   x: 85, y: 15, dir: "stable",    pos: "Silent Monopolist",        note: "Google. Trying to maintain hegemony through DeepMind and Gemini." },
+  { name: "Jeff Dean",       x: 72, y: 20, dir: "downright", pos: "Silent Monopolist",        note: "Google. The software architect frozen in the firm's infrastructure." },
+  { name: "Sam Altman",      x: 80, y: 18, dir: "right",     pos: "Conquering Captain",       note: "OpenAI. Pure broker. Converts others' breakthroughs into monopolistic grip." },
+  { name: "Mark Zuckerberg", x: 82, y: 24, dir: "upright",   pos: "Conquering Captain",       note: "Meta. Rising in disruption thanks to the open-source LLaMA strategy." },
+  { name: "Elon Musk",       x: 76, y: 22, dir: "right",     pos: "Conquering Captain",       note: "xAI. Infinite capital deployed to force disruption through brute force." },
+  { name: "Alexandr Wang",   x: 58, y: 20, dir: "upright",   pos: "Conquering Captain",       note: "Scale AI → Meta. Industrializing annotation at global scale." },
+  { name: "Robin Li",        x: 66, y: 24, dir: "stable",    pos: "Conquering Captain",       note: "Baidu. Strong grip but confined to the Chinese market." },
+  { name: "Pony Ma",         x: 70, y: 18, dir: "right",     pos: "Conquering Captain",       note: "Tencent. Silent integrator of AI into WeChat." },
+  { name: "Zhang Yiming",    x: 68, y: 28, dir: "upright",   pos: "Conquering Captain",       note: "ByteDance. Doubao dominates the Chinese chatbot market." },
+  { name: "Jack Ma",         x: 62, y: 15, dir: "downleft",  pos: "Conquering Captain",       note: "Alibaba. Grip diminished after state crackdown." },
+  { name: "Demis Hassabis",  x: 58, y: 85, dir: "downright", pos: "Converter",                note: "DeepMind. Nobel laureate. Converting pure science into Alphabet assets." },
+  { name: "Dario Amodei",    x: 52, y: 72, dir: "downright", pos: "Converter",                note: "Anthropic. Transforming ethical dissent into a $60B empire." },
+  { name: "Daniela Amodei",  x: 48, y: 58, dir: "right",     pos: "Converter",                note: "Anthropic. Building the organizational grip." },
+  { name: "Ilya Sutskever",  x: 25, y: 93, dir: "upleft",    pos: "Converter",                note: "SSI. Lost his grip at OpenAI. Starting over for a pure breakthrough." },
+  { name: "Mustafa Suleyman",x: 60, y: 52, dir: "right",     pos: "Converter",                note: "Microsoft AI. Corporate ascent after DeepMind ouster." },
+  { name: "Arthur Mensch",   x: 38, y: 65, dir: "upright",   pos: "Converter",                note: "Mistral. From researcher to European champion. Disruption turned product." },
+  { name: "Yann LeCun",      x: 45, y: 55, dir: "downright", pos: "Converter",                note: "Meta. Traded academic independence for Zuckerberg's firepower." },
+  { name: "Guillaume Lample",x: 32, y: 72, dir: "upright",   pos: "Converter",                note: "Mistral. Technical brain. LLaMA converted into a European venture." },
+  { name: "Ashish Vaswani",  x:  5, y: 65, dir: "downleft",  pos: "Expropriated Inventor",    note: "Lead author of the Transformer. Controls nothing of what he spawned." },
+  { name: "Noam Shazeer",    x: 12, y: 58, dir: "downleft",  pos: "Expropriated Inventor",    note: "Transformer co-inventor. Character.AI reabsorbed by Google." },
+  { name: "Ian Goodfellow",  x:  8, y: 55, dir: "downleft",  pos: "Expropriated Inventor",    note: "Invented GANs. Drifting from lab to lab without capitalizing." },
+  { name: "Aidan Gomez",     x: 18, y: 52, dir: "right",     pos: "Expropriated Inventor",    note: "Cohere. Transformer co-author, struggling to exist in B2B." },
+  { name: "François Chollet",x: 10, y: 48, dir: "stable",    pos: "Expropriated Inventor",    note: "Keras / ARC-AGI. The scaling skeptic. Waning influence." },
+  { name: "Kai-Fu Lee",      x: 36, y: 30, dir: "downleft",  pos: "Broker",                   note: "01.AI / Sinovation. China-US bridge whose foundations are crumbling." },
+  { name: "Clément Delangue",x: 30, y: 35, dir: "upright",   pos: "Broker",                   note: "Hugging Face. Building the central tollbooth of open source." },
+  { name: "Andrew Ng",       x: 22, y: 32, dir: "stable",    pos: "Broker",                   note: "Coursera. Trained 8 million people. Monopolizes nothing." },
+  { name: "Andrej Karpathy", x: 18, y: 42, dir: "downleft",  pos: "Broker",                   note: "YouTube / Eureka Labs. Withdrawn from the arms race." },
+  { name: "Fei-Fei Li",      x: 25, y: 45, dir: "right",     pos: "Broker",                   note: "ImageNet / World Labs. Navigating between Stanford and the private sector." },
+  { name: "Jie Tang",        x: 30, y: 38, dir: "upright",   pos: "Broker",                   note: "Zhipu AI. Converting Tsinghua research into industry." },
+  { name: "Adji Bousso Dieng",x:12, y: 38, dir: "up",        pos: "Broker",                   note: "Princeton / Vertaix. An emerging bridge to the Global South." },
+  { name: "Geoffrey Hinton", x:  5, y: 15, dir: "downleft",  pos: "Powerless Sentinel",       note: "Nobel laureate. Godfather of deep learning. Only the moral alarm remains." },
+  { name: "Yoshua Bengio",   x:  8, y: 18, dir: "downleft",  pos: "Powerless Sentinel",       note: "Mila → LawZero. Campaigning for a moratorium, with no material lever." },
+  { name: "Jürgen Schmidhuber",x:5, y: 12, dir: "downleft",  pos: "Powerless Sentinel",       note: "LSTM (1997). Claiming paternity of an industry that left him behind." },
+  { name: "Timnit Gebru",    x:  5, y: 20, dir: "downleft",  pos: "Powerless Sentinel",       note: "DAIR. Influence on regulatory frameworks, no lever on production." },
+  { name: "Stuart Russell",  x:  7, y: 22, dir: "down",      pos: "Powerless Sentinel",       note: "Berkeley. Formalizing alignment, ignored by financial accelerationism." },
+  { name: "Nick Bostrom",    x:  3, y:  8, dir: "down",      pos: "Powerless Sentinel",       note: "Oxford. Superintelligence (2014). FHI closed. Declining influence." },
+  { name: "Eliezer Yudkowsky",x: 2, y: 12, dir: "down",      pos: "Powerless Sentinel",       note: "MIRI. The prophecy loses its power as AI becomes normalized." },
+  { name: "Gary Marcus",     x:  5, y: 10, dir: "stable",    pos: "Powerless Sentinel",       note: "Constant LLM critic. No alternative proposed." },
+  { name: "Joy Buolamwini",  x:  3, y: 16, dir: "stable",    pos: "Powerless Sentinel",       note: "AJL. Facial recognition bias. Little effect on the supply chain." },
+  { name: "Kate Crawford",   x:  3, y: 14, dir: "stable",    pos: "Powerless Sentinel",       note: "Atlas of AI. Mapping exploitation with no lever to stop it." },
+  { name: "Ray Kurzweil",    x: 10, y:  5, dir: "stable",    pos: "Future Narrator",          note: "Singularity. Narrative as justification for investments." },
+  { name: "Guillaume Verdon",x:  8, y:  3, dir: "up",        pos: "Future Narrator",          note: "e/acc. Thermodynamic dressing for tech capitalism." },
+  { name: "Lex Fridman",     x: 12, y:  2, dir: "right",     pos: "Future Narrator",          note: "Podcast. The industry's harmless confessional." },
+  { name: "Liang Wenfeng",   x: 32, y: 90, dir: "upright",   pos: "Disruptor Under Constraint",note: "DeepSeek. Meteoric rise. The embargo as engine of innovation." },
+  { name: "Yang Zhilin",     x: 22, y: 80, dir: "upright",   pos: "Disruptor Under Constraint",note: "Moonshot / Kimi. Transformer-XL/XLNet. Purist AGI under constraint." },
+  { name: "Ren Zhengfei",    x: 38, y: 55, dir: "upleft",    pos: "Disruptor Under Constraint",note: "Huawei. Ascend chips. Global grip collapsed, forced to innovate." },
+];
+
+const ARROWS = {
+  up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0],
+  upright: [0.7, -0.7], upleft: [-0.7, -0.7],
+  downright: [0.7, 0.7], downleft: [-0.7, 0.7],
+  stable: [0, 0],
+};
+
+const W = 960, H = 780, PAD = 72;
+const PW = W - 2 * PAD, PH = H - 2 * PAD;
+
+function sx(v) { return PAD + (scaleVal(v) / 100) * PW; }
+function sy(v) { return PAD + ((100 - scaleVal(v)) / 100) * PH; }
+
+function DynamicMap() {
+  const [selected, setSelected] = useState(null);
+  const [activePos, setActivePos] = useState(null);
+  const [showArrows, setShowArrows] = useState(true);
+
+  const dimmed = useMemo(() => {
+    if (!activePos) return new Set();
+    return new Set(DATA.filter(d => d.pos !== activePos).map(d => d.name));
+  }, [activePos]);
+
+  return React.createElement('div', {
+    style: {
+      minHeight: "100vh",
+      background: "linear-gradient(180deg, #08080A 0%, #0E0E12 100%)",
+      color: "#DDD8D0",
+      fontFamily: "'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif",
+      padding: "28px 20px",
+    }
+  },
+    React.createElement('div', { style: { maxWidth: 1400, margin: "0 auto" } },
+
+      // Title
+      React.createElement('h1', {
+        style: { fontSize: 28, fontWeight: 400, color: "#C9B99A", borderBottom: "1px solid #2a2522", paddingBottom: 12, marginBottom: 6, letterSpacing: "0.03em" }
+      }, "Grip & Disruption — Dynamic Map"),
+
+      React.createElement('p', {
+        style: { fontSize: 13, color: "#807870", marginBottom: 22, fontStyle: "italic", lineHeight: 1.5 }
+      }, "55 figures • 8 structural positions • Directional arrows: observed tendency, not prediction. Non-linear scale (√) to prevent crowding in the bottom left."),
+
+      // Legend buttons
+      React.createElement('div', {
+        style: { display: "flex", flexWrap: "wrap", gap: "6px 12px", marginBottom: 18, alignItems: "center" }
+      },
+        ...Object.entries(POSITIONS).map(([name, { color, symbol }]) =>
+          React.createElement('button', {
+            key: name,
+            onClick: () => setActivePos(activePos === name ? null : name),
+            style: {
+              background: activePos === name ? color : "transparent",
+              border: `1px solid ${activePos === name ? color : color + "88"}`,
+              color: activePos === name ? "#fff" : color,
+              padding: "4px 11px", borderRadius: 20, cursor: "pointer",
+              fontSize: 11.5, fontFamily: "inherit",
+              opacity: activePos && activePos !== name ? 0.3 : 1,
+              transition: "all 0.25s",
+            }
+          }, `${symbol} ${name}`)
+        ),
+        React.createElement('span', { style: { color: "#333", margin: "0 4px" } }, "|"),
+        React.createElement('button', {
+          onClick: () => setShowArrows(!showArrows),
+          style: {
+            background: showArrows ? "#2a2520" : "transparent",
+            border: "1px solid #3a3530", color: "#888",
+            padding: "4px 11px", borderRadius: 20, cursor: "pointer",
+            fontSize: 11.5, fontFamily: "inherit",
+          }
+        }, showArrows ? "→ Hide trends" : "→ Show trends")
+      ),
+
+      // Chart + panel
+      React.createElement('div', { style: { display: "flex", gap: 24, flexWrap: "wrap", alignItems: "flex-start" } },
+
+        // SVG
+        React.createElement('svg', {
+          width: W, height: H,
+          style: {
+            background: "radial-gradient(ellipse at 70% 80%, #0f1210 0%, #0a0a0c 100%)",
+            borderRadius: 6, border: "1px solid #1a1815", flexShrink: 0,
+          }
+        },
+          React.createElement('defs', null,
+            React.createElement('marker', { id: "arr", markerWidth: "10", markerHeight: "10", refX: "9", refY: "5", orient: "auto" },
+              React.createElement('polygon', { points: "0 1, 10 5, 0 9", fill: "#999" })
+            ),
+            React.createElement('marker', { id: "arr-sel", markerWidth: "10", markerHeight: "10", refX: "9", refY: "5", orient: "auto" },
+              React.createElement('polygon', { points: "0 1, 10 5, 0 9", fill: "#fff" })
+            )
+          ),
+          // Axes
+          React.createElement('line', { x1: PAD, y1: H - PAD, x2: W - PAD, y2: H - PAD, stroke: "#1f1d1a", strokeWidth: 1 }),
+          React.createElement('line', { x1: PAD, y1: PAD, x2: PAD, y2: H - PAD, stroke: "#1f1d1a", strokeWidth: 1 }),
+          // Diagonal
+          React.createElement('line', { x1: sx(0), y1: sy(100), x2: sx(100), y2: sy(0), stroke: "#2a2520", strokeDasharray: "8 8", opacity: 0.35 }),
+          React.createElement('text', { x: sx(55) + 20, y: sy(55) - 8, fill: "#3a3530", fontSize: 11, fontFamily: "inherit", transform: `rotate(-32, ${sx(55)}, ${sy(55)})`, fontStyle: "italic" }, "conversion zone"),
+          // Zones
+          React.createElement('rect', { x: sx(65), y: sy(100), width: sx(100) - sx(65), height: sy(25) - sy(100), fill: "#2E8B57", opacity: 0.03, rx: 8 }),
+          React.createElement('rect', { x: sx(0), y: sy(30), width: sx(15) - sx(0), height: sy(0) - sy(30), fill: "#E74C3C", opacity: 0.025, rx: 8 }),
+          React.createElement('rect', { x: sx(0), y: sy(100), width: sx(40) - sx(0), height: sy(45) - sy(100), fill: "#9B59B6", opacity: 0.02, rx: 8 }),
+          // Axis labels
+          React.createElement('text', { x: W - PAD - 2, y: H - PAD + 24, fill: "#5a5550", fontSize: 12, textAnchor: "end", fontFamily: "inherit" }, "Grip on the Existing Order →"),
+          React.createElement('text', { x: PAD + 4, y: PAD - 12, fill: "#5a5550", fontSize: 12, fontFamily: "inherit" }, "↑ Disruption Potential"),
+          React.createElement('text', { x: W - PAD - 8, y: PAD + 22, fill: "#2E8B57", fontSize: 10, textAnchor: "end", fontFamily: "inherit", opacity: 0.4 }, "Material monopolies"),
+          React.createElement('text', { x: PAD + 8, y: sy(80), fill: "#9B59B6", fontSize: 10, fontFamily: "inherit", opacity: 0.4 }, "Innovation without grip"),
+
+          // Data points
+          ...DATA.map((d, i) => {
+            const isDimmed = dimmed.has(d.name);
+            const isSel = selected?.name === d.name;
+            const col = POSITIONS[d.pos]?.color || "#888";
+            const cx = sx(d.x);
+            const cy = sy(d.y);
+            const arrow = ARROWS[d.dir] || [0, 0];
+            const arrowLen = 28;
+
+            return React.createElement('g', { key: i, style: { transition: "opacity 0.2s" } },
+              showArrows && d.dir !== "stable" && !isDimmed && React.createElement('line', {
+                x1: cx, y1: cy,
+                x2: cx + arrow[0] * arrowLen, y2: cy + arrow[1] * arrowLen,
+                stroke: isSel ? "#fff" : col,
+                strokeWidth: isSel ? 3 : 2,
+                opacity: isSel ? 0.95 : isDimmed ? 0.05 : 0.6,
+                markerEnd: isSel ? "url(#arr-sel)" : "url(#arr)",
+              }),
+              React.createElement('circle', {
+                cx, cy,
+                r: isSel ? 9 : 5.5,
+                fill: col,
+                opacity: isDimmed ? 0.08 : isSel ? 1 : 0.8,
+                stroke: isSel ? "#E8E4DF" : "none",
+                strokeWidth: 2,
+                style: { cursor: "pointer", transition: "all 0.2s" },
+                onClick: () => setSelected(isSel ? null : d),
+              }),
+              !isDimmed && React.createElement('text', {
+                x: cx + (d.x > 70 ? -9 : 9),
+                y: cy - 9,
+                fill: isSel ? "#fff" : col,
+                fontSize: isSel ? 14.5 : 12,
+                fontWeight: isSel ? "bold" : "normal",
+                textAnchor: d.x > 70 ? "end" : "start",
+                fontFamily: "inherit",
+                opacity: isSel ? 1 : 0.85,
+                style: { pointerEvents: "none", transition: "all 0.15s" },
+              }, d.name.split(" ").pop())
+            );
+          })
+        ),
+
+        // Side panel
+        React.createElement('div', { style: { flex: 1, minWidth: 260, maxWidth: 380 } },
+          selected
+            ? React.createElement('div', {
+                style: {
+                  background: "#121110",
+                  border: `1px solid ${POSITIONS[selected.pos]?.color || "#333"}`,
+                  borderRadius: 6, padding: 20,
+                  boxShadow: `0 0 20px ${POSITIONS[selected.pos]?.color}15`,
+                }
+              },
+                React.createElement('div', {
+                  style: { fontSize: 10.5, color: POSITIONS[selected.pos]?.color, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 6 }
+                }, `${POSITIONS[selected.pos]?.symbol} ${selected.pos}`),
+                React.createElement('h2', {
+                  style: { fontSize: 21, fontWeight: 400, margin: "4px 0 12px", color: "#C9B99A" }
+                }, selected.name),
+                React.createElement('p', { style: { fontSize: 14, lineHeight: 1.65, color: "#aaa" } }, selected.note),
+                React.createElement('div', {
+                  style: { marginTop: 16, paddingTop: 12, borderTop: "1px solid #222", display: "flex", gap: 20, fontSize: 12, color: "#666" }
+                },
+                  React.createElement('span', null, "Grip: ", React.createElement('strong', { style: { color: "#999" } }, `${selected.x}%`)),
+                  React.createElement('span', null, "Disruption: ", React.createElement('strong', { style: { color: "#999" } }, `${selected.y}%`)),
+                  React.createElement('span', null, "Trend: ", React.createElement('strong', { style: { color: "#999" } },
+                    selected.dir === "stable" ? "→ stable" :
+                    selected.dir === "up" ? "↑" : selected.dir === "down" ? "↓" :
+                    selected.dir === "right" ? "→" : selected.dir === "left" ? "←" :
+                    selected.dir === "upright" ? "↗" : selected.dir === "upleft" ? "↖" :
+                    selected.dir === "downright" ? "↘" : "↙"
+                  ))
+                )
+              )
+            : React.createElement('div', {
+                style: { background: "#121110", border: "1px solid #222", borderRadius: 6, padding: 20 }
+              },
+                React.createElement('p', { style: { color: "#666", fontSize: 13, fontStyle: "italic", lineHeight: 1.6 } },
+                  "Click on a point to examine its position and trajectory."),
+                React.createElement('p', { style: { color: "#555", fontSize: 12, marginTop: 12, lineHeight: 1.6 } },
+                  "Arrows indicate a direction, not a prediction. They signal whether a figure is gaining grip (→), disruption potential (↑), losing both (↙), or attempting conversion (↘ or ↗)."),
+                React.createElement('p', { style: { color: "#444", fontSize: 11, marginTop: 12 } },
+                  "The scale is non-linear (√): low values are stretched to make figures with little material power readable.")
+              ),
+
+          // Counters
+          React.createElement('div', {
+            style: { marginTop: 14, background: "#121110", border: "1px solid #1a1815", borderRadius: 6, padding: 16 }
+          },
+            ...Object.entries(POSITIONS).map(([name, { color, symbol }]) => {
+              const count = DATA.filter(d => d.pos === name).length;
+              return React.createElement('div', {
+                key: name,
+                style: { display: "flex", alignItems: "center", gap: 8, marginBottom: 3 }
+              },
+                React.createElement('span', { style: { color, fontSize: 11, width: 14 } }, symbol),
+                React.createElement('span', { style: { fontSize: 11, color: "#777", flex: 1 } }, name),
+                React.createElement('span', { style: { fontSize: 11, color: "#555", minWidth: 16, textAlign: "right" } }, count)
+              );
+            })
+          )
+        )
+      ),
+
+      // Footer note
+      React.createElement('p', {
+        style: { fontSize: 10.5, color: "#333028", marginTop: 22, lineHeight: 1.55 }
+      }, "Horizontal axis: effective grip on resources (GPUs, cloud, capital, distribution, data). This is a stock: it accumulates. Vertical axis: ability to change the rules of the game (paradigmatic innovation, novel architecture). This is a flow: it strikes punctually. Arrows are directional tendencies, not measured vectors — the exact magnitude of the movement is too speculative to be honestly quantified.")
+    )
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(React.createElement(DynamicMap));
+</script>
+</body>
+</html>
